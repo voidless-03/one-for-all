@@ -1,0 +1,25 @@
+services:
+  ofa:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: one-for-all:cpu
+    container_name: one-for-all
+    ports:
+      - "127.0.0.1:8090:8090"
+    environment:
+      - S1_ONNX_BUNDLE=/models/ofa-core-150m
+      - S1_VISION_BUNDLE=/models/ofa-vision
+      - S1_AUDIO_BUNDLE=/models/ofa-audio
+      - S1_ONNX_THREADS=2
+      - OFA_CORS_ORIGINS=${OFA_CORS_ORIGINS:-*}
+      - OFA_API_KEY=${OFA_API_KEY:-}
+      - OFA_KEYS_DB=${OFA_KEYS_DB:-}
+      - OFA_ACCOUNT_ME_URL=${OFA_ACCOUNT_ME_URL:-}
+      - OFA_DEMO_RPM=${OFA_DEMO_RPM:-20}
+      - OFA_DEMO_API_ENABLED=${OFA_DEMO_API_ENABLED:-1}
+      - OFA_SERVE_MODELS=0
+    volumes:
+      - ./checkpoints:/models:ro
+      - ./data:/data
+    restart: unless-stopped

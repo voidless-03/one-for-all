@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+checkpoints/
+data/
+*.pt
+*.onnx
+*.jsonl
+web/node_modules/
+web/dist/
+*.egg-info/
+.env
+.env.*

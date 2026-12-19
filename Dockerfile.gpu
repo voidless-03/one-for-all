@@ -1,0 +1,24 @@
+FROM pytorch/pytorch:2.5.1-cuda12.4-cudnn9-runtime
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    S1_CHECKPOINT=/models/ofa-core-150m/best.pt \
+    S1_DEVICE=cuda \
+    OFA_MODELS_DIR=/models
+
+WORKDIR /app
+
+COPY pyproject.toml README.md /app/
+COPY system_one /app/system_one
+COPY web/demo /app/web/demo
+
+RUN pip install --no-cache-dir \
+      fastapi uvicorn pydantic numpy pillow onnxruntime "tokenizers>=0.20,<0.23" httpx "transformers>=4.51.0,<5.0.0" \
+ && pip install --no-cache-dir --no-deps -e .
+
+EXPOSE 8090
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/health', timeout=4)"
+
+CMD ["uvicorn", "system_one.server:app", "--host", "0.0.0.0", "--port", "8090"]

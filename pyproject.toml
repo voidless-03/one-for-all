@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "one-for-all"
+version = "0.5.0"
+description = "One For All (OFA) — Unified zero-output-token multimodal System-One core for CPU, Browser, and GPU."
+requires-python = ">=3.10"
+dependencies = [
+    "torch>=2.3.0",
+    "fastapi>=0.115.0",
+    "uvicorn>=0.30.0",
+    "pydantic>=2.8.0",
+    "numpy>=1.26.0",
+    "pillow>=10.0.0",
+    "onnxruntime>=1.19.0",
+    "tokenizers>=0.20.0",
+    "httpx>=0.27.0",
+]
+
+[project.scripts]
+ofa = "system_one.cli:main"
+ofa-mcp = "system_one.mcp_server:main"
+
+[project.optional-dependencies]
+gpu = [
+    "transformers>=4.46.0",
+    "peft>=0.13.0",
+    "accelerate>=1.0.0",
+    "bitsandbytes>=0.44.0",
+    "safetensors>=0.4.5",
+]
+dev = [
+    "pytest>=8.0.0",
+    "httpx>=0.27.0",
+]
+
+[tool.setuptools.packages.find]
+include = ["system_one*"]
