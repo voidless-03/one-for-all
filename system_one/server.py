@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hmac
+import json
 import os
 import threading
 import time
@@ -13,7 +14,7 @@ from pathlib import Path
 import httpx
 from fastapi import Body, Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from system_one.keys import APIKeyStore
@@ -57,7 +58,10 @@ app.add_middleware(
 )
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
-_DEMO_HTML = _REPO_ROOT / "web" / "demo" / "index.html"
+_DEMO_DIR = _REPO_ROOT / "web" / "demo"
+_DEMO_HTML = _DEMO_DIR / "index.html"
+_FAVICON_SVG = _DEMO_DIR / "favicon.svg"
+_OG_PNG = _DEMO_DIR / "og.png"
 if os.getenv("OFA_SERVE_MODELS", "").strip() in ("1", "true", "yes"):
     _models_dir = Path(os.getenv("OFA_MODELS_DIR", str(_REPO_ROOT / "checkpoints")))
     if _models_dir.is_dir():
@@ -228,16 +232,98 @@ def revoke_account_key(key_id: str, request: Request) -> dict:
     return {"ok": True, "id": key_id}
 
 
-@app.get("/", include_in_schema=False)
+def _public_base_url(request: Request) -> str:
+    configured = os.getenv("OFA_PUBLIC_URL", "").strip().rstrip("/")
+    if configured:
+        return configured
+    return str(request.base_url).rstrip("/")
+
+
+def _analytics_snippet() -> str:
+    key = os.getenv("OFA_POSTHOG_KEY", "").strip()
+    if not key:
+        return ""
+    host = os.getenv("OFA_POSTHOG_HOST", "https://us.i.posthog.com").strip().rstrip("/") or "https://us.i.posthog.com"
+    key_js = json.dumps(key)
+    host_js = json.dumps(host)
+    return (
+        "<script>\n"
+        '    !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){'
+        'function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){'
+        't.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",'
+        'p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",'
+        '(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",'
+        'u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},'
+        'u.people.toString=function(){return u.toString(1)+".people (stub)"},'
+        'o="init capture register register_once unregister opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing clear_opt_in_out_capturing startSessionRecording stopSessionRecording identify reset".split(" "),'
+        'n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);\n'
+        f'    posthog.init({key_js}, {{\n'
+        f'      api_host: {host_js},\n'
+        '      person_profiles: "identified_only",\n'
+        '      capture_pageview: true,\n'
+        '      capture_pageleave: true\n'
+        '    });\n'
+        "  </script>"
+    )
+
+
+@app.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
 def root_redirect():
-    return RedirectResponse(url="/demo")
+    return RedirectResponse(url="/demo", status_code=307)
 
 
-@app.get("/demo", response_model=None)
-def demo_page():
+@app.api_route("/demo", methods=["GET", "HEAD"], response_model=None)
+def demo_page(request: Request):
     if _DEMO_HTML.is_file():
-        return FileResponse(str(_DEMO_HTML))
+        base = _public_base_url(request)
+        html = _DEMO_HTML.read_text(encoding="utf-8")
+        html = html.replace("__OFA_CANONICAL_URL__", f"{base}/demo")
+        html = html.replace("__OFA_OG_IMAGE_URL__", f"{base}/og.png")
+        html = html.replace("<!-- __OFA_ANALYTICS__ -->", _analytics_snippet())
+        return HTMLResponse(html)
     return JSONResponse({"error": "Demo HTML not found"}, status_code=404)
+
+
+@app.api_route("/favicon.svg", methods=["GET", "HEAD"], include_in_schema=False)
+@app.api_route("/favicon.ico", methods=["GET", "HEAD"], include_in_schema=False)
+def favicon():
+    if _FAVICON_SVG.is_file():
+        return FileResponse(
+            str(_FAVICON_SVG),
+            media_type="image/svg+xml",
+            headers={"Cache-Control": "public, max-age=86400"},
+        )
+    return JSONResponse({"error": "Favicon not found"}, status_code=404)
+
+
+@app.api_route("/og.png", methods=["GET", "HEAD"], include_in_schema=False)
+def og_image():
+    if _OG_PNG.is_file():
+        return FileResponse(
+            str(_OG_PNG),
+            media_type="image/png",
+            headers={"Cache-Control": "public, max-age=86400"},
+        )
+    return JSONResponse({"error": "OG image not found"}, status_code=404)
+
+
+@app.api_route("/robots.txt", methods=["GET", "HEAD"], include_in_schema=False)
+def robots_txt(request: Request):
+    base = _public_base_url(request)
+    return PlainTextResponse(f"User-agent: *\nAllow: /\nSitemap: {base}/sitemap.xml\n")
+
+
+@app.api_route("/sitemap.xml", methods=["GET", "HEAD"], include_in_schema=False)
+def sitemap_xml(request: Request):
+    base = _public_base_url(request)
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        f"  <url><loc>{base}/demo</loc></url>\n"
+        f"  <url><loc>{base}/docs</loc></url>\n"
+        "</urlset>\n"
+    )
+    return PlainTextResponse(xml, media_type="application/xml")
 
 
 def _is_onnx_bundle(bundle_dir: Path) -> bool:

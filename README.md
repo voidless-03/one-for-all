@@ -5,9 +5,9 @@ Unified zero-output-token **multimodal System-One engine** covering **Text · Im
 Built on one frozen 150M ModernBERT text core (`jhu-clsp/ettin-encoder-150m`, `MIT`) plus plug-in FP16 ONNX encoders for Vision/Video (`google/siglip-base-patch16-224`, `Apache-2.0`) and Audio (`openai/whisper-tiny`, `Apache-2.0`) aligned into the same 768-d embedding space.
 
 - **License (Code & Weights):** [`Apache-2.0`](LICENSE) — cleared for commercial use, self-hosting, and redistribution.
-- **Pretrained ONNX Weights (`Apache-2.0`):** `https://huggingface.co/ergaton/one-for-all`
+- **Pretrained ONNX Weights (`Apache-2.0`):** [huggingface.co/ergaton/one-for-all](https://huggingface.co/ergaton/one-for-all)
 - **Model Card & Datasets:** [`MODEL_CARD.md`](MODEL_CARD.md)
-- **Hosted Endpoint & Playground:** `https://ofa.ergaton.com` (`/demo` UI, `/health`, authenticated `/v1/*`)
+- **Hosted Playground & Docs:** [ofa.ergaton.com/demo](https://ofa.ergaton.com/demo) (interactive keyless demo, `/health`, `/docs`, authenticated `/v1/*`)
 
 ---
 

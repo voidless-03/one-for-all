@@ -18,6 +18,9 @@ services:
       - OFA_ACCOUNT_ME_URL=${OFA_ACCOUNT_ME_URL:-}
       - OFA_DEMO_RPM=${OFA_DEMO_RPM:-20}
       - OFA_DEMO_API_ENABLED=${OFA_DEMO_API_ENABLED:-1}
+      - OFA_PUBLIC_URL=${OFA_PUBLIC_URL:-}
+      - OFA_POSTHOG_KEY=${OFA_POSTHOG_KEY:-}
+      - OFA_POSTHOG_HOST=${OFA_POSTHOG_HOST:-https://us.i.posthog.com}
       - OFA_SERVE_MODELS=0
     volumes:
       - ./checkpoints:/models:ro

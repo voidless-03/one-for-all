@@ -189,3 +189,30 @@ def test_demo_routes_and_sqlite_api_keys(monkeypatch, tmp_path) -> None:
     # Config endpoint reports status safely
     cfg = tc.get("/v1/keys/config").json()
     assert cfg["demo_enabled"] is True
+
+
+def test_seo_assets_and_optional_analytics(monkeypatch) -> None:
+    monkeypatch.setenv("OFA_PUBLIC_URL", "https://ofa.example.test")
+    monkeypatch.delenv("OFA_POSTHOG_KEY", raising=False)
+    tc = TestClient(server.app)
+
+    r_demo = tc.get("/demo")
+    assert r_demo.status_code == 200
+    assert tc.head("/demo").status_code == 200
+    assert tc.head("/", follow_redirects=False).status_code == 307
+    assert "og:image" in r_demo.text
+    assert "https://ofa.example.test/og.png" in r_demo.text
+    assert "https://github.com/voidless-03/one-for-all" in r_demo.text
+    assert "posthog.init" not in r_demo.text
+
+    for path in ("/robots.txt", "/sitemap.xml", "/favicon.ico", "/favicon.svg", "/og.png"):
+        r = tc.get(path)
+        assert r.status_code == 200, f"{path} returned {r.status_code}"
+    assert "https://ofa.example.test/sitemap.xml" in tc.get("/robots.txt").text
+    assert "https://ofa.example.test/demo" in tc.get("/sitemap.xml").text
+
+    monkeypatch.setenv("OFA_POSTHOG_KEY", "phc_unit_test_dummy")
+    monkeypatch.setenv("OFA_POSTHOG_HOST", "https://us.i.posthog.com")
+    r_tracked = tc.get("/demo")
+    assert r_tracked.status_code == 200
+    assert "posthog.init" in r_tracked.text
