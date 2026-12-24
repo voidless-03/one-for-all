@@ -35,6 +35,8 @@
     .pill.keyless { background: #13203b; color: #8ab4ff; border-color: #294378; }
     .pill.onnx { background: #1e2433; color: #cfd6e6; border-color: #343e54; }
     .hero-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+    .hf-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--card-alt); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; margin-bottom: 14px; flex-wrap: wrap; }
+    .hf-bar code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #dbe7ff; word-break: break-all; }
     .bench-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 16px; }
     .bench-item { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
     .bench-item .k { font-size: 11px; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
@@ -96,6 +98,10 @@
         <a class="btn" href="https://huggingface.co/ergaton/one-for-all" target="_blank" rel="noopener" onclick="track('ofa_outbound_click', {target: 'huggingface'})">Hugging Face Weights</a>
         <a class="btn" href="/docs" onclick="track('ofa_outbound_click', {target: 'docs'})">API Docs</a>
         <a class="btn" href="#quickstart">Local Quickstart</a>
+      </div>
+      <div class="hf-bar" aria-label="Download ONNX weights from Hugging Face">
+        <code id="hfCmd">hf download ergaton/one-for-all --local-dir checkpoints</code>
+        <button id="copyHfCmd" class="small" type="button">Copy</button>
       </div>
       <div class="bench-strip" aria-label="Verified commercial-safe benchmarks">
         <div class="bench-item"><span class="k">align (bipartite)</span><span class="v ok">0.972 F1</span></div>
@@ -335,6 +341,17 @@ ofa serve --bundle checkpoints/ofa-core-150m --host 127.0.0.1 --port 8090</pre>
       const j = await r.json();
       document.getElementById("healthBadge").textContent = `ok=${j.ok} · modalities=[${(j.modalities || []).join(", ")}]`;
       show(j, 0);
+    };
+
+    document.getElementById("copyHfCmd").onclick = async () => {
+      const code = document.getElementById("hfCmd").textContent;
+      const btn = document.getElementById("copyHfCmd");
+      try {
+        await navigator.clipboard.writeText(code);
+        btn.textContent = "Copied";
+        setTimeout(() => { btn.textContent = "Copy"; }, 1800);
+      } catch (_) {}
+      track("ofa_hf_copy", {});
     };
 
     document.getElementById("copyQuickstart").onclick = async () => {
